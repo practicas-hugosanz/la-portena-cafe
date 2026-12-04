@@ -71,7 +71,8 @@ function encender(el, fin, resolve) {
   const lampara = $('#introLamp'), nombre = $('#introName'), sub = $('#introSub'), skip = $('.intro__skip', el);
   lampara.classList.add('off');
   gsap.set(lampara, { y: '-70vh' });
-  gsap.set(nombre, { clipPath: 'inset(-20% 100% -30% -10%)', opacity: 1 });
+  nombre.classList.add('glow-in');
+  gsap.set(nombre, { '--rev': '100%', opacity: 1 });
   gsap.set([sub, skip], { opacity: 0, y: 10 });
 
   const luz = on => () => lampara.classList.toggle('off', !on);
@@ -83,7 +84,7 @@ function encender(el, fin, resolve) {
     .to(lampara, { rotation: 2.4, duration: .5, ease: 'sine.inOut', yoyo: true, repeat: 3, transformOrigin: '50% 0' }, '<.4')
     .call(luz(true), null, 1.15).call(luz(false), null, 1.25).call(luz(true), null, 1.34)
     .call(luz(false), null, 1.42).call(luz(true), null, 1.52)
-    .to(nombre, { clipPath: 'inset(-20% -10% -30% -10%)', duration: 1.3, ease: 'power2.inOut' }, 1.6)
+    .to(nombre, { '--rev': '0%', duration: 1.5, ease: 'power1.inOut' }, 1.6)
     .to(sub, { opacity: 1, y: 0, duration: .6 }, 2.3)
     .to(skip, { opacity: .8, y: 0, duration: .5 }, 2.3)
     .to({}, { duration: .5 })
@@ -98,7 +99,8 @@ function hero() {
 
   const piezas = ['#heroSub', '#heroChalk', '#heroLede', '#heroCta > *'];
   gsap.set(piezas, { opacity: 0 });
-  gsap.set('#heroTitle', { clipPath: 'inset(-20% 100% -30% -10%)' });
+  $('#heroTitle').classList.add('glow-in');
+  gsap.set('#heroTitle', { '--rev': '100%' });
   gsap.set('#heroVideo', { clipPath: 'inset(100% 0% 0% 0%)' });
   gsap.set('#heroVideo video', { scale: 1.25 });
   gsap.set('#board', { opacity: 0 });
@@ -114,8 +116,8 @@ function hero() {
     gsap.timeline({ defaults: { ease: 'power3.out' }, delay: .15 })
       .to('#fairy', { opacity: 1, duration: 1.4 })
       .to('#hero .lamp', { opacity: 1, duration: 1.4, stagger: .22 }, '<')
-      .to('#heroTitle', { clipPath: 'inset(-20% -10% -30% -10%)', duration: 1.5, ease: 'power2.inOut',
-                          onComplete: () => gsap.set('#heroTitle', { clearProps: 'clipPath' }) }, .25)
+      .to('#heroTitle', { '--rev': '0%', duration: 1.6, ease: 'power1.inOut',
+                          onComplete: () => $('#heroTitle').classList.remove('glow-in') }, .25)
       .fromTo('#heroSub', { y: 14 }, { y: 0, opacity: 1, duration: .8 }, 1.1)
       .fromTo('#heroChalk', { y: 18, rotation: -5 }, { y: 0, rotation: -1.5, opacity: 1, duration: .9 }, 1.3)
       .fromTo('#heroLede', { y: 18 }, { y: 0, opacity: 1, duration: .8 }, 1.5)
@@ -210,9 +212,41 @@ function carta() {
       ${p.nota ? `<p class="lamina__nota">${p.nota}</p>` : ''}
     </div>`;
 
+  /* En el móvil las láminas se deslizan a los lados: debajo, flechas y un
+     contador («3 / 12») para saber cuántas hay y en cuál estás.            */
+  const nav = $('#cartaNav'), cnt = $('#cartaCnt');
+  const [atras, alante] = $$('button', nav);
+  const laminas = () => $$('.lamina', grid);
+  const actual = () => {
+    const ls = laminas(); if (ls.length < 2) return 0;
+    if (grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 4) return ls.length - 1;
+    return Math.round(grid.scrollLeft / (ls[1].offsetLeft - ls[0].offsetLeft));
+  };
+  const MOVIL = matchMedia('(max-width: 640px)');
+  const marcar = () => {
+    const ls = laminas(), n = ls.length, k = actual();
+    nav.hidden = n < 2;
+    cnt.textContent = `${k + 1} / ${n}`;
+    atras.disabled = k === 0; alante.disabled = k === n - 1;
+    /* la pizarra se ajusta a la altura de la lámina que se ve, sin huecos */
+    grid.style.height = MOVIL.matches && n ? `${ls[k].offsetHeight + 6}px` : '';
+  };
+  let tic = 0;
+  const pronto = () => { cancelAnimationFrame(tic); tic = requestAnimationFrame(marcar); };
+  grid.addEventListener('scroll', pronto, { passive: true });
+  addEventListener('resize', pronto);
+  document.fonts?.ready.then(pronto);
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const ls = laminas(), l = ls[Math.max(0, Math.min(ls.length - 1, actual() + +b.dataset.d))];
+    grid.scrollTo({ left: l.offsetLeft - ls[0].offsetLeft, behavior: REDUCED ? 'auto' : 'smooth' });
+  });
+
   const paint = (i, animar) => {
     grid.innerHTML = empaquetar(CARTA[i].grupos)
       .map(c => `<article class="lamina">${c.partes.map(parte).join('')}</article>`).join('');
+    grid.scrollLeft = 0;
+    marcar();
     if (!GS || REDUCED || !animar) return;
     gsap.from($$('.lamina', grid), { opacity: 0, y: 24, duration: .7, stagger: .06, ease: 'power3.out', clearProps: 'transform,opacity' });
     gsap.from($$('.plato', grid), { opacity: 0, x: -10, duration: .5, stagger: .012, ease: 'power2.out', clearProps: 'transform,opacity', delay: .15 });

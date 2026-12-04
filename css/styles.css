@@ -169,7 +169,17 @@ h2.is-in .w, .shophero h1.is-in .w { overflow: visible; }
 html.intro-on .intro { display: block; }
 html.intro-on { overflow: hidden; }
 .intro__stage { position: absolute; left: 0; right: 0; top: calc(26vh + 118px); display: grid; justify-items: center; gap: 4px; }
-.intro__name { font-family: var(--f-script); font-size: clamp(4rem, 14vw, 9rem); line-height: 1.05; color: var(--chalk); text-shadow: 0 0 40px rgba(245,176,76,.7), 0 0 90px rgba(245,176,76,.35); padding: 0 .12em .1em; }
+.intro__name { font-family: var(--f-script); font-size: clamp(4rem, 14vw, 9rem); line-height: 1.05; color: var(--chalk); text-shadow: 0 0 40px rgba(245,176,76,.7), 0 0 90px rgba(245,176,76,.35);
+  padding: var(--gp) calc(.12em + var(--gp)) calc(.1em + var(--gp)); margin: calc(-1 * var(--gp)); }
+.intro { overflow: hidden; }
+
+/* «La luz escribe el nombre»: barrido de izquierda a derecha con el borde
+   difuminado. La caja se agranda (--gp) con padding y margen negativo para
+   que el resplandor del texto quepa entero dentro de la máscara y no se corte. */
+.intro__name, .wordmark { --gp: 100px; }
+.glow-in { --rev: 0%; will-change: transform;
+  -webkit-mask: linear-gradient(90deg, #000 45%, transparent 55%) var(--rev) 0 / 250% 100% no-repeat;
+          mask: linear-gradient(90deg, #000 45%, transparent 55%) var(--rev) 0 / 250% 100% no-repeat; }
 .intro__sub { font-size: .8rem; letter-spacing: .5em; text-transform: uppercase; color: var(--amber); padding-left: .5em; }
 .intro__skip { position: absolute; bottom: 5vh; left: 0; right: 0; font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; color: var(--chalk-3); }
 .intro .lamp { left: 50%; margin-left: -34px; animation: none; --len: 26vh; }
@@ -226,8 +236,10 @@ html.intro-on { overflow: hidden; }
 
 
 .wordmark {
-  font-family: var(--f-script); font-weight: 400; font-size: clamp(5rem, 2rem + 10vw, 11rem); line-height: .98; margin-top: 18px;
-  color: var(--chalk); padding: .04em .14em .14em 0; display: inline-block;
+  font-family: var(--f-script); font-weight: 400; font-size: clamp(5rem, 2rem + 10vw, 11rem); line-height: .98; margin-top: calc(18px - var(--gp));
+  color: var(--chalk); display: inline-block;
+  padding: calc(.04em + var(--gp)) calc(.14em + var(--gp)) calc(.14em + var(--gp)) var(--gp);
+  margin-left: calc(-1 * var(--gp)); margin-right: calc(-1 * var(--gp)); margin-bottom: calc(-1 * var(--gp));
   text-shadow: 0 0 30px rgba(245,176,76,.45), 0 0 90px rgba(245,176,76,.25);
 }
 .hero__sub { margin-top: -.2em; font-size: clamp(.8rem, .74rem + .3vw, 1rem); letter-spacing: .5em; text-transform: uppercase; color: var(--chalk-2); padding-left: .3em; }
@@ -306,7 +318,7 @@ html.intro-on { overflow: hidden; }
    Una pizarra de verdad: marco de madera, tablero negro y tiza.             */
 .easel { position: relative; padding: clamp(10px, 1.6vw, 20px); border-radius: 8px; box-shadow: 0 50px 90px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.6);
   background: repeating-linear-gradient(92deg, rgba(0,0,0,0) 0 7px, rgba(0,0,0,.13) 7px 8px, rgba(255,255,255,.035) 8px 14px), linear-gradient(135deg, var(--wood-1), var(--wood-2) 40%, #7d4f2a 70%, var(--wood-3)); }
-.slate { position: relative; border-radius: 4px; padding: clamp(24px, 4vw, 56px) clamp(18px, 4vw, 56px); background: #1b1b1a; overflow: hidden;
+.slate { --sx: clamp(18px, 4vw, 56px); position: relative; border-radius: 4px; padding: clamp(24px, 4vw, 56px) var(--sx); background: #1b1b1a; overflow: hidden;
   box-shadow: inset 0 0 90px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.07); }
 .slate::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .14;
   background: radial-gradient(40% 30% at 18% 16%, #fff, transparent), radial-gradient(34% 26% at 84% 70%, #fff, transparent), radial-gradient(28% 20% at 40% 92%, #fff, transparent); filter: blur(14px); }
@@ -330,7 +342,28 @@ html.intro-on { overflow: hidden; }
 .plato__p { white-space: nowrap; font-weight: 400; color: var(--amber); font-variant-numeric: tabular-nums; }
 .lamina__nota { margin-top: 10px; font-family: var(--f-chalk); font-size: 1.2rem; line-height: 1.2; color: var(--amber); }
 @media (max-width: 1000px) { .carta__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .carta__grid { grid-template-columns: 1fr; grid-auto-rows: auto; } .ctab { letter-spacing: .16em; font-size: .76rem; } }
+@media (max-width: 640px) { .ctab { letter-spacing: .16em; font-size: .76rem; } }
+
+/* En el móvil la carta no se apila (quedaba larguísima): cada lámina es una
+   tarjeta y se desliza a los lados, asomando la siguiente para que se note. */
+.carta__nav { display: none; }
+@media (max-width: 640px) {
+  .carta__grid { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; transition: height .45s var(--ease);
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--sx); scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin-inline: calc(-1 * var(--sx)); padding: 2px var(--sx) 4px; }
+  .carta__grid::-webkit-scrollbar { display: none; }
+  .lamina { flex: 0 0 86%; scroll-snap-align: start; scroll-snap-stop: always; padding: 16px 14px 12px; border-radius: 6px;
+    border: 1.5px dashed rgba(242,237,227,.16); background: rgba(255,255,255,.018); }
+  .carta__grid > .lamina:only-child { flex-basis: 100%; }
+  .plato__p { white-space: normal; max-width: 45%; text-align: right; }
+  .carta__nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+  .carta__nav[hidden] { display: none; }
+  .carta__nav button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2);
+    font-size: 1.2rem; line-height: 1; color: var(--amber); transition: opacity .25s, border-color .25s; }
+  .carta__nav button:disabled { opacity: .3; }
+  .carta__cnt { min-width: 5.5em; text-align: center; font-family: var(--f-chalk); font-size: 1.3rem; line-height: 1; color: var(--chalk-2); }
+  .carta__cnt small { display: block; margin-top: 2px; font-size: .9rem; color: var(--chalk-3); }
+}
 
 /* ------------------------------------------------------- fotos en forma de hoja */
 .leafph { position: relative; margin: 0; }
